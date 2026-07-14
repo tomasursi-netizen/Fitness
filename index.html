@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracker da Dieta — Tomás</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1c2321; --paper:#f3f1e9; --olive:#6b7a4f; --olive-lt:#e7ead9;
+    --clay:#b5643f; --gold:#c99a3d; --muted:#8a8578; --line:#d9d5c6; --card:#fbfaf5;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    margin:0;background:var(--paper);color:var(--ink);line-height:1.5;padding:18px 14px 60px;}
+  .wrap{max-width:560px;margin:0 auto;}
+  header{margin-bottom:6px;}
+  .kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--olive);font-weight:700;}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:27px;margin:2px 0 2px;font-weight:600;letter-spacing:-.01em;}
+  .sub{font-size:13px;color:var(--muted);margin-bottom:16px;}
+  .topcards{display:flex;gap:10px;margin-bottom:16px;}
+  .tc{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;}
+  .tc .lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;}
+  .tc .big{font-family:Georgia,serif;font-size:30px;font-weight:600;line-height:1.1;margin-top:2px;}
+  .tc .big small{font-size:14px;color:var(--muted);font-weight:400;}
+  .streak .big{color:var(--gold);} .flame{font-size:22px;}
+  .nav{display:flex;flex-direction:column;gap:6px;margin-bottom:4px;}
+  .navrow{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:var(--paper);border-radius:12px;padding:8px 8px;}
+  .navrow.week{background:var(--olive);}
+  .navrow button{background:none;border:none;color:var(--paper);font-size:19px;padding:2px 16px;cursor:pointer;border-radius:8px;}
+  .navrow button:active{background:rgba(255,255,255,.14);}
+  .navrow .d{text-align:center;font-size:14px;font-weight:600;}
+  .navrow .d small{display:block;font-size:10.5px;opacity:.75;font-weight:400;letter-spacing:.05em;text-transform:uppercase;}
+  .navrow .d.wk{font-size:12.5px;letter-spacing:.03em;}
+  .wknd-flag{font-size:11px;text-align:center;color:var(--clay);font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:8px 0 14px;min-height:14px;}
+  .secttl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--olive);font-weight:700;margin:22px 0 9px;}
+  .meal{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden;transition:border-color .15s;}
+  .meal.hit{border-color:var(--olive);}
+  .meal.anchor{border-left:4px solid var(--gold);}
+  .meal .head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;user-select:none;}
+  .emoji{font-size:22px;width:26px;text-align:center;}
+  .mname{flex:1;}
+  .mname .t{font-weight:600;font-size:15px;}
+  .mname .meta{font-size:12px;color:var(--muted);}
+  .mname .meta .p{color:var(--olive);font-weight:600;}
+  .anchor-tag{font-size:9px;background:var(--gold);color:#fff;padding:2px 6px;border-radius:6px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;margin-left:6px;vertical-align:middle;}
+  .checks{display:flex;gap:6px;}
+  .ck{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .12s;color:var(--muted);}
+  .ck.yes.on{background:var(--olive);border-color:var(--olive);color:#fff;}
+  .ck.no.on{background:var(--clay);border-color:var(--clay);color:#fff;}
+  .note-toggle{font-size:12px;color:var(--olive);cursor:pointer;padding:0 14px 12px 52px;font-weight:600;}
+  .ex-toggle{font-size:12px;color:var(--olive);cursor:pointer;padding:2px 14px 10px 52px;font-weight:600;}
+  .ex{padding:0 14px 12px 52px;}
+  .ex ul{margin:0 0 8px;padding-left:18px;}
+  .ex li{font-size:13px;color:var(--ink);margin-bottom:3px;}
+  .ex-sub{font-size:12px;color:var(--muted);background:var(--olive-lt);border-radius:8px;padding:8px 10px;line-height:1.45;}
+  .note{padding:0 14px 12px 52px;}
+  .note textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;font-family:inherit;resize:none;background:#fff;color:var(--ink);}
+  .note textarea::placeholder{color:#b8b3a6;}
+  .habits{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .habit{background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:12px 12px;cursor:pointer;user-select:none;transition:all .13s;display:flex;align-items:center;gap:10px;}
+  .habit .he{font-size:21px;}
+  .habit .ht{font-size:13px;font-weight:600;line-height:1.25;}
+  .habit .hs{font-size:11px;color:var(--muted);}
+  .habit.on{border-color:var(--olive);background:var(--olive-lt);}
+  .habit.on .chk{color:var(--olive);}
+  .habit.bad{border-color:var(--clay);background:#f9ece6;}
+  .habit.bad .chk{color:var(--clay);}
+  .habit .chk{margin-left:auto;font-size:18px;color:var(--line);}
+  .habit .chk.manual::before{content:none;}
+  .habit.on .chk:not(.manual)::before{content:'✓';}
+  .habit .chk:not(.manual)::before{content:'○';}
+  .free{background:linear-gradient(180deg,#fff 0%,#fdf6ee 100%);border:1px dashed var(--clay);border-radius:14px;padding:13px 15px;margin-bottom:10px;}
+  .free .t{font-weight:700;font-size:14px;color:var(--clay);display:flex;align-items:center;gap:8px;}
+  .free .d{font-size:12.5px;color:var(--muted);margin-top:4px;}
+  .free label{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;cursor:pointer;}
+  .free input{width:18px;height:18px;accent-color:var(--clay);flex-shrink:0;}
+  .wknd-list{margin-top:10px;display:flex;flex-direction:column;gap:9px;}
+  .wknd-list label{align-items:flex-start;line-height:1.35;}
+  .dayscore{text-align:center;margin:16px 0 6px;font-size:13px;color:var(--muted);}
+  .dayscore b{color:var(--ink);font-size:15px;}
+  .protbar{height:8px;background:var(--olive-lt);border-radius:5px;overflow:hidden;margin:10px auto;max-width:300px;}
+  .protbar > i{display:block;height:100%;background:var(--olive);border-radius:5px;transition:width .3s;}
+  .protlabel{font-size:12px;color:var(--muted);text-align:center;}
+  .protlabel b{color:var(--olive);}
+  .tip{background:var(--olive-lt);border-radius:12px;padding:12px 15px;font-size:12.5px;color:#41492f;margin-top:16px;line-height:1.55;}
+  .tip b{color:var(--ink);}
+  .weighbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;}
+  .weighrow{display:flex;gap:8px;margin-bottom:10px;}
+  .field{flex:1;}
+  .field label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-bottom:4px;}
+  .field input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 8px;font-size:16px;font-family:inherit;text-align:center;background:#fff;color:var(--ink);}
+  .field input:focus{outline:none;border-color:var(--olive);}
+  .field .u{font-size:10px;color:var(--muted);text-align:center;margin-top:2px;}
+  .savew{width:100%;background:var(--olive);color:#fff;border:none;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .savew:active{background:#5a6842;}
+  .saved-msg{text-align:center;font-size:12px;color:var(--olive);font-weight:600;margin-top:8px;min-height:15px;}
+  .chartwrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px 10px;margin-top:12px;}
+  .chartwrap .ctit{font-size:13px;font-weight:700;margin-bottom:2px;}
+  .chartwrap .cnote{font-size:11px;color:var(--muted);margin-bottom:10px;}
+  .legendrow{display:flex;gap:16px;justify-content:center;font-size:11px;color:var(--muted);margin-top:6px;}
+  .legendrow span{display:flex;align-items:center;gap:5px;}
+  .dot{width:10px;height:3px;border-radius:2px;display:inline-block;}
+  .toolrow{display:flex;gap:9px;margin-top:20px;}
+  .toolrow button{flex:1;background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:11px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit;}
+  .toolrow button:active{background:var(--olive-lt);}
+  .reset{display:block;margin:16px auto 0;background:none;border:none;color:var(--muted);font-size:11px;text-decoration:underline;cursor:pointer;}
+  .foot{text-align:center;font-size:11px;color:#b8b3a6;margin-top:14px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Rumo à Eroica · 87 kg</div>
+    <h1>Tracker da Dieta</h1>
+    <div class="sub">Toque ✓ ou ✗ em cada refeição. Cinco segundos por dia.</div>
+  </header>
+
+  <div class="topcards">
+    <div class="tc streak">
+      <div class="lbl"><span class="flame">🔥</span> Sequência</div>
+      <div class="big" id="streakVal">0<small> dias</small></div>
+    </div>
+    <div class="tc">
+      <div class="lbl">Semana no alvo</div>
+      <div class="big"><span id="weekHit">0</span><small>/7 dias</small></div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="navrow week">
+      <button id="prevWk">‹‹</button>
+      <div class="d wk" id="weekLabel">semana</div>
+      <button id="nextWk">››</button>
+    </div>
+    <div class="navrow">
+      <button id="prev">‹</button>
+      <div class="d" id="dateLabel">—<small id="dow"></small></div>
+      <button id="next">›</button>
+    </div>
+  </div>
+  <div class="wknd-flag" id="wkndFlag"></div>
+
+  <div id="meals"></div>
+
+  <div class="dayscore" id="dayScore"></div>
+  <div class="protbar"><i id="protFill" style="width:0%"></i></div>
+  <div class="protlabel" id="protLabel"></div>
+
+  <div class="secttl">Hábitos do dia</div>
+  <div class="habits" id="habits"></div>
+
+  <div class="tip" id="tip"></div>
+
+  <div class="secttl">Peso &amp; composição</div>
+  <div class="weighbox">
+    <div class="weighrow">
+      <div class="field"><label>Peso</label><input id="wPeso" type="number" inputmode="decimal" step="0.1" placeholder="93.0"><div class="u">kg</div></div>
+      <div class="field"><label>Músculo</label><input id="wMusc" type="number" inputmode="decimal" step="0.1" placeholder="41.2"><div class="u">kg</div></div>
+      <div class="field"><label>Gordura</label><input id="wGord" type="number" inputmode="decimal" step="0.1" placeholder="22.9"><div class="u">%</div></div>
+    </div>
+    <button class="savew" id="saveWeigh">Salvar pesagem de hoje</button>
+    <div class="saved-msg" id="savedMsg"></div>
+  </div>
+
+  <div class="chartwrap">
+    <div class="ctit">Peso × meta</div>
+    <div class="cnote">Meta: 93 → 87 kg até 3/out (~0,55 kg/semana). Ritmo que preserva músculo.</div>
+    <canvas id="wchart" height="200"></canvas>
+    <div class="legendrow">
+      <span><i class="dot" style="background:#6b7a4f"></i> peso real</span>
+      <span><i class="dot" style="background:#c99a3d"></i> linha de meta</span>
+    </div>
+  </div>
+
+  <div class="toolrow">
+    <button id="exportBtn">⬇ Exportar histórico</button>
+    <button id="importBtn">⬆ Importar backup</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json" style="display:none">
+
+  <button class="reset" id="resetBtn">apagar todos os dados</button>
+  <div class="foot">Os dados ficam salvos neste navegador, só neste aparelho.<br>Exporte de vez em quando pra ter backup e me mandar.</div>
+</div>
+
+<script>
+const MEALS=[
+  {id:'cafe',emoji:'☀️',name:'Café da manhã',anchor:false,kcal:396,prot:25,
+    items:['1 pão francês (50g)','2 ovos mexidos (100g)','2 fatias queijo minas frescal light (40g)'],
+    sub:'Trocar por: banana + aveia + mel (pré-treino) · ou pão integral + geleia (25g)'},
+  {id:'lanche_m',emoji:'🍎',name:'Lanche da manhã',anchor:false,kcal:41,prot:4,
+    items:['1 iogurte natural desnatado (100ml)'],
+    sub:'Refeição leve — só o iogurte.'},
+  {id:'almoco',emoji:'🍽️',name:'Almoço',anchor:false,kcal:416,prot:48,
+    items:['3 filés de tilápia (180g)','3 col. arroz de baroa/mandioquinha (105g)','2 conchas peq. feijão carioca (130g)','mix de legumes (150g)','salada de folhas à vontade'],
+    sub:'Proteína: frango, peixe, patinho/coxão mole, ovo · Carbo: arroz, batata, mandioca, inhame, macarrão simples'},
+  {id:'lanche_t',emoji:'🥪',name:'Lanche da tarde',anchor:true,kcal:305,prot:32,
+    items:['2 fatias pão integral (50g)','3 col. sopa creme de ricota light (60g)','4 col. sopa atum sólido natural (80g)'],
+    sub:'Opção 1 (sanduíche): 2 fatias pão integral + 1 fatia muçarela + atum ou frango desfiado'},
+  {id:'jantar',emoji:'🌙',name:'Jantar',anchor:false,kcal:399,prot:42,
+    items:['3 filés de tilápia (180g)','4 col. arroz de baroa/mandioquinha (140g)','2 fatias peq. abacaxi (150g)','vegetais cozidos à vontade'],
+    sub:'Opção 2: 1 iogurte natural desnatado + 2 bananas picadas + 1 dose whey (30g)'},
+];
+const HABITS=[
+  {id:'no_alcool',he:'🚫🍷',t:'Sem álcool',s:'sobe o HDL'},
+  {id:'no_fritura',he:'🚫🍟',t:'Sem fritura',s:'protege o lipídico'},
+  {id:'exercicio',he:'🚴',t:'Exercício',s:'treino do dia'},
+  {id:'remedio',he:'💊',t:'Remédio',s:'Pitavastatina'},
+  {id:'sono',he:'😴',t:'Dormi bem',s:'regula fome e recuperação'},
+];
+const PROT_TARGET=152; // base do plano (só refeições). Alvo de ~190g inclui whey pré/pós-treino nos dias de treino.
+const KCAL_BASE=1557;
+const STORE='tracker_dieta_v2';
+const META_START=93.0, META_END=87.0;
+const META_DATE_START='2026-07-14', META_DATE_END='2026-10-03';
+
+let data={};
+try{data=JSON.parse(localStorage.getItem(STORE))||{};}catch(e){data={};}
+try{const old=JSON.parse(localStorage.getItem('tracker_dieta_v1'));if(old&&!Object.keys(data).length)data=old;}catch(e){}
+function save(){localStorage.setItem(STORE,JSON.stringify(data));}
+
+let cur=new Date();cur.setHours(0,0,0,0);
+function key(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
+function isWknd(d){const g=d.getDay();return g===0||g===6;}
+const DOW=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const MON=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+
+function dayData(k){
+  if(!data[k])data[k]={meals:{},notes:{},free:false,habits:{},weigh:null};
+  if(!data[k].habits)data[k].habits={};
+  return data[k];
+}
+
+function render(){
+  const k=key(cur);const dd=dayData(k);
+  document.getElementById('dateLabel').firstChild.textContent=cur.getDate()+' '+MON[cur.getMonth()];
+  document.getElementById('dow').textContent=DOW[cur.getDay()];
+  const ws=new Date(cur);ws.setDate(cur.getDate()-cur.getDay());
+  const we=new Date(ws);we.setDate(ws.getDate()+6);
+  document.getElementById('weekLabel').textContent=`${ws.getDate()}/${MON[ws.getMonth()]} – ${we.getDate()}/${MON[we.getMonth()]}`;
+  const wknd=isWknd(cur);
+  document.getElementById('wkndFlag').textContent=wknd?'● fim de semana — sua zona de atenção':'';
+
+  const box=document.getElementById('meals');box.innerHTML='';
+  MEALS.forEach(m=>{
+    const st=dd.meals[m.id];
+    const el=document.createElement('div');
+    el.className='meal'+(st==='yes'?' hit':'')+(m.anchor?' anchor':'');
+    el.innerHTML=`
+      <div class="head">
+        <span class="emoji">${m.emoji}</span>
+        <span class="mname">
+          <span class="t">${m.name}${m.anchor?'<span class="anchor-tag">âncora</span>':''}</span>
+          <span class="meta"><span class="p">${m.prot}g P · ${m.kcal} kcal</span>${m.anchor?' · não pule esta':''}</span>
+        </span>
+        <span class="checks">
+          <span class="ck yes ${st==='yes'?'on':''}" data-m="${m.id}" data-v="yes">✓</span>
+          <span class="ck no ${st==='no'?'on':''}" data-m="${m.id}" data-v="no">✗</span>
+        </span>
+      </div>
+      <div class="ex-toggle" data-ex="${m.id}">▼ o que comer</div>
+      <div class="ex" data-exbox="${m.id}" style="display:none">
+        <ul>${m.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+        <div class="ex-sub">${m.sub}</div>
+      </div>
+      <div class="note-toggle" data-note="${m.id}">＋ anotar (opcional)</div>
+      <div class="note" data-notebox="${m.id}" style="display:${dd.notes[m.id]?'block':'none'}">
+        <textarea rows="2" placeholder="o que comi, como me senti…" data-txt="${m.id}">${dd.notes[m.id]||''}</textarea>
+      </div>`;
+    box.appendChild(el);
+  });
+
+  if(wknd){
+    if(!dd.wknd)dd.wknd={};
+    const rules=[
+      {id:'cafe_lt',tx:'Mantive café da manhã + lanche da tarde'},
+      {id:'antes_fumar',tx:'Refeição completa (proteína+gordura boa+carbo) antes de fumar'},
+      {id:'snacks',tx:'Deixei snacks prontos (pipoca, fruta, iogurte, sanduíche)'},
+      {id:'sem_jejum',tx:'Evitei longos períodos em jejum'},
+    ];
+    const f=document.createElement('div');f.className='free';
+    f.innerHTML=`
+      <div class="t">🗓️ Estrutura do fim de semana</div>
+      <div class="d">Não é sobre "zerar" — é manter um mínimo de estrutura pra terminar no <b>0 a 0</b> e não anular a semana.</div>
+      <div class="wknd-list">${rules.map(r=>`
+        <label><input type="checkbox" data-wknd="${r.id}" ${dd.wknd[r.id]?'checked':''}> ${r.tx}</label>`).join('')}
+      </div>`;
+    box.appendChild(f);
+    f.querySelectorAll('[data-wknd]').forEach(c=>{
+      c.addEventListener('change',e=>{dd.wknd[e.target.dataset.wknd]=e.target.checked;save();});
+    });
+  }
+
+  const hb=document.getElementById('habits');hb.innerHTML='';
+  HABITS.forEach(h=>{
+    const v=dd.habits[h.id];
+    const el=document.createElement('div');
+    if(h.id==='sono'){
+      // tri-estado: true=dormi bem, false=dormi mal, undefined=neutro
+      const cls = v===true?' on' : v===false?' bad' : '';
+      const label = v===false?'Dormi mal':'Dormi bem';
+      const mark = v===true?'✓' : v===false?'✗' : '○';
+      el.className='habit'+cls;
+      el.innerHTML=`<span class="he">${h.he}</span><span><span class="ht">${label}</span><br><span class="hs">${h.s}</span></span><span class="chk manual">${mark}</span>`;
+      el.onclick=()=>{
+        // cicla: undefined -> true -> false -> undefined
+        if(dd.habits[h.id]===undefined)dd.habits[h.id]=true;
+        else if(dd.habits[h.id]===true)dd.habits[h.id]=false;
+        else delete dd.habits[h.id];
+        save();render();
+      };
+    }else{
+      el.className='habit'+(v?' on':'');
+      el.innerHTML=`<span class="he">${h.he}</span><span><span class="ht">${h.t}</span><br><span class="hs">${h.s}</span></span><span class="chk"></span>`;
+      el.onclick=()=>{dd.habits[h.id]=!dd.habits[h.id];save();render();};
+    }
+    hb.appendChild(el);
+  });
+
+  document.getElementById('wPeso').value=dd.weigh?.peso??'';
+  document.getElementById('wMusc').value=dd.weigh?.musc??'';
+  document.getElementById('wGord').value=dd.weigh?.gord??'';
+  document.getElementById('savedMsg').textContent=dd.weigh?'✓ pesagem salva neste dia':'';
+
+  bindMeals();updateScore(k,dd,wknd);updateStreakWeek();drawChart();
+}
+
+function bindMeals(){
+  document.querySelectorAll('.ck').forEach(c=>{
+    c.onclick=()=>{const dd=dayData(key(cur));const id=c.dataset.m,v=c.dataset.v;
+      dd.meals[id]=(dd.meals[id]===v)?undefined:v;if(dd.meals[id]===undefined)delete dd.meals[id];
+      save();render();};
+  });
+  document.querySelectorAll('.ex-toggle').forEach(t=>{
+    t.onclick=()=>{const b=document.querySelector(`[data-exbox="${t.dataset.ex}"]`);
+      const open=b.style.display!=='none';
+      b.style.display=open?'none':'block';
+      t.textContent=(open?'▼':'▲')+' o que comer';};
+  });
+  document.querySelectorAll('.ex-toggle').forEach(t=>{
+    t.onclick=()=>{const b=document.querySelector(`[data-exbox="${t.dataset.ex}"]`);
+      const open=b.style.display!=='none';
+      b.style.display=open?'none':'block';
+      t.textContent=(open?'▼':'▲')+' o que comer';};
+  });
+  document.querySelectorAll('.note-toggle').forEach(t=>{
+    t.onclick=()=>{const nb=document.querySelector(`[data-notebox="${t.dataset.note}"]`);
+      nb.style.display=nb.style.display==='none'?'block':'none';};
+  });
+  document.querySelectorAll('[data-txt]').forEach(a=>{
+    a.oninput=()=>{const dd=dayData(key(cur));dd.notes[a.dataset.txt]=a.value;save();};
+  });
+}
+
+function updateScore(k,dd,wknd){
+  let done=0,prot=0,kcal=0;
+  MEALS.forEach(m=>{if(dd.meals[m.id]==='yes'){done++;prot+=m.prot;kcal+=m.kcal;}});
+  document.getElementById('dayScore').innerHTML=`<b>${done}/5</b> refeições no plano <span style="opacity:.65">· ${kcal} kcal informativo</span>`;
+  const pct=Math.min(100,Math.round(prot/PROT_TARGET*100));
+  document.getElementById('protFill').style.width=pct+'%';
+  document.getElementById('protLabel').innerHTML=`Proteína: <b>${prot}g</b> de ${PROT_TARGET}g <span style="opacity:.7">(base — +whey no treino chega a ~190g)</span>`;
+  const tip=document.getElementById('tip');
+  const lancheT=dd.meals['lanche_t'];
+  // dica base
+  tip.innerHTML='A <b>âncora</b> do dia é o lanche da tarde: mantê-lo evita o efeito dominó da noite.';
+  // sobrescreve por prioridade contextual
+  if(dd.habits['sono']===false){
+    tip.innerHTML='<b>Noite ruim de sono.</b> A nutri já apontou: dormir mal aumenta a fome no dia seguinte, principalmente à noite. Hoje redobre a atenção no lanche da tarde e deixe snacks prontos pra não cair no exagero.';
+  }else if(lancheT==='no'){
+    tip.innerHTML='<b>Lanche da tarde pulado.</b> Este é o gatilho do descontrole da noite. Se der tempo, resgate: iogurte + fruta, ou um sanduíche com proteína. Se não, reforce a proteína do jantar.';
+  }else if(wknd){
+    tip.innerHTML='<b>Fim de semana: meta é o "0 a 0".</b> Não é zerar — é manter estrutura. Café + lanche da tarde firmes, refeição completa antes de fumar, e nada de jejum longo. Terminar empatado já preserva a semana inteira.';
+  }else if(dd.habits['no_alcool']&&dd.habits['no_fritura']&&dd.habits['exercicio']){
+    tip.innerHTML='<b>Dia redondo pro HDL.</b> Sem álcool, sem fritura e com exercício: é essa combinação que puxa seu HDL de 40 pra cima — o que a medicação não resolve sozinha.';
+  }
+}
+
+function dayIsHit(k){
+  const dd=data[k];if(!dd)return false;
+  let done=0;MEALS.forEach(m=>{if(dd.meals[m.id]==='yes')done++;});
+  return done>=4;
+}
+function updateStreakWeek(){
+  let s=0,d=new Date();d.setHours(0,0,0,0);
+  if(!dayIsHit(key(d)))d.setDate(d.getDate()-1);
+  while(dayIsHit(key(d))){s++;d.setDate(d.getDate()-1);}
+  document.getElementById('streakVal').innerHTML=s+'<small> dias</small>';
+  let hit=0;const t=new Date();t.setHours(0,0,0,0);
+  const start=new Date(t);start.setDate(t.getDate()-t.getDay());
+  for(let i=0;i<7;i++){const dd=new Date(start);dd.setDate(start.getDate()+i);if(dayIsHit(key(dd)))hit++;}
+  document.getElementById('weekHit').textContent=hit;
+}
+
+document.getElementById('saveWeigh').onclick=()=>{
+  const dd=dayData(key(cur));
+  const p=parseFloat(document.getElementById('wPeso').value);
+  const m=parseFloat(document.getElementById('wMusc').value);
+  const g=parseFloat(document.getElementById('wGord').value);
+  if(isNaN(p)&&isNaN(m)&&isNaN(g)){document.getElementById('savedMsg').textContent='preencha ao menos um campo';return;}
+  dd.weigh={peso:isNaN(p)?null:p,musc:isNaN(m)?null:m,gord:isNaN(g)?null:g};
+  save();document.getElementById('savedMsg').textContent='✓ pesagem salva';drawChart();
+};
+
+let chart=null;
+function drawChart(){
+  const keys=Object.keys(data).filter(k=>data[k]?.weigh?.peso!=null).sort();
+  const labels=keys.map(k=>{const d=new Date(k+'T00:00:00');return d.getDate()+'/'+MON[d.getMonth()];});
+  const vals=keys.map(k=>data[k].weigh.peso);
+  // pontos de meta interpolados sobre as mesmas datas + âncoras
+  const t0=new Date(META_DATE_START+'T00:00:00').getTime();
+  const t1=new Date(META_DATE_END+'T00:00:00').getTime();
+  function metaAt(k){const t=new Date(k+'T00:00:00').getTime();const f=(t-t0)/(t1-t0);return +(META_START+(META_END-META_START)*Math.max(0,Math.min(1,f))).toFixed(2);}
+  const allKeys=[META_DATE_START,...keys,META_DATE_END].filter((v,i,a)=>a.indexOf(v)===i).sort();
+  const allLabels=allKeys.map(k=>{const d=new Date(k+'T00:00:00');return d.getDate()+'/'+MON[d.getMonth()];});
+  const pesoData=allKeys.map(k=>data[k]?.weigh?.peso??null);
+  const metaData=allKeys.map(k=>metaAt(k));
+  const ctx=document.getElementById('wchart');
+  if(chart)chart.destroy();
+  chart=new Chart(ctx,{
+    type:'line',
+    data:{labels:allLabels,datasets:[
+      {label:'peso',data:pesoData,borderColor:'#6b7a4f',backgroundColor:'#6b7a4f',tension:.3,pointRadius:4,pointHoverRadius:6,borderWidth:2.5,spanGaps:true},
+      {label:'meta',data:metaData,borderColor:'#c99a3d',borderDash:[6,5],pointRadius:0,borderWidth:2,tension:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+' kg'}}},
+      scales:{
+        y:{suggestedMin:86,suggestedMax:94,ticks:{font:{size:10},color:'#8a8578',callback:v=>v+'kg'},grid:{color:'#e7e3d6'}},
+        x:{grid:{display:false},ticks:{font:{size:10},color:'#8a8578',maxRotation:0,autoSkip:true,maxTicksLimit:6}}
+      }}
+  });
+}
+
+document.getElementById('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download='tracker_dieta_'+key(new Date())+'.json';
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const imp=JSON.parse(r.result);Object.keys(imp).forEach(k=>{data[k]=imp[k];});save();render();alert('Backup importado e mesclado.');}catch(err){alert('Arquivo inválido.');}};
+  r.readAsText(f);
+};
+
+document.getElementById('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render();};
+document.getElementById('next').onclick=()=>{cur.setDate(cur.getDate()+1);render();};
+document.getElementById('prevWk').onclick=()=>{cur.setDate(cur.getDate()-7);render();};
+document.getElementById('nextWk').onclick=()=>{cur.setDate(cur.getDate()+7);render();};
+document.getElementById('resetBtn').onclick=()=>{
+  if(confirm('Apagar todo o histórico? Não dá pra desfazer. (Exporte antes se quiser guardar.)')){data={};save();render();}
+};
+
+render();
+</script>
+</body>
+</html>
