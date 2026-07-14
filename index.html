@@ -155,9 +155,9 @@
   <div class="secttl">Peso &amp; composição</div>
   <div class="weighbox">
     <div class="weighrow">
-      <div class="field"><label>Peso</label><input id="wPeso" type="number" inputmode="decimal" step="0.1" placeholder="93.0"><div class="u">kg</div></div>
-      <div class="field"><label>Músculo</label><input id="wMusc" type="number" inputmode="decimal" step="0.1" placeholder="41.2"><div class="u">kg</div></div>
-      <div class="field"><label>Gordura</label><input id="wGord" type="number" inputmode="decimal" step="0.1" placeholder="22.9"><div class="u">%</div></div>
+      <div class="field"><label>Peso</label><input id="wPeso" type="text" inputmode="decimal" placeholder="93,5"><div class="u">kg</div></div>
+      <div class="field"><label>Músculo</label><input id="wMusc" type="text" inputmode="decimal" placeholder="41,2"><div class="u">kg</div></div>
+      <div class="field"><label>Gordura</label><input id="wGord" type="text" inputmode="decimal" placeholder="22,9"><div class="u">%</div></div>
     </div>
     <button class="savew" id="saveWeigh">Salvar pesagem de hoje</button>
     <div class="saved-msg" id="savedMsg"></div>
@@ -393,9 +393,8 @@ function updateStreakWeek(){
 
 document.getElementById('saveWeigh').onclick=()=>{
   const dd=dayData(key(cur));
-  const p=parseFloat(document.getElementById('wPeso').value);
-  const m=parseFloat(document.getElementById('wMusc').value);
-  const g=parseFloat(document.getElementById('wGord').value);
+  const num=(id)=>parseFloat((document.getElementById(id).value||'').replace(',','.'));
+  const p=num('wPeso'), m=num('wMusc'), g=num('wGord');
   if(isNaN(p)&&isNaN(m)&&isNaN(g)){document.getElementById('savedMsg').textContent='preencha ao menos um campo';return;}
   dd.weigh={peso:isNaN(p)?null:p,musc:isNaN(m)?null:m,gord:isNaN(g)?null:g};
   save();document.getElementById('savedMsg').textContent='✓ pesagem salva';drawChart();
